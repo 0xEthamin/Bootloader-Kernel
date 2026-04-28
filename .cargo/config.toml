@@ -1,0 +1,22 @@
+# Cargo configuration for the kernel crate.
+#
+# This file is picked up automatically by cargo when invoked anywhere in
+# the project (cargo walks up looking for .cargo/config.toml).
+
+[build]
+# Default to the freestanding x86_64 target. This is a built-in target —
+# no custom .json spec needed. It comes pre-configured with: no OS, no
+# red zone, panic=abort, soft-float-compatible ABI, etc.
+target = "x86_64-unknown-none"
+
+[unstable]
+# Compile core (and compiler-builtins) from source instead of pulling
+# pre-built rlibs. Required because there is no pre-built std/core for
+# our target, and it lets us guarantee ABI/feature compatibility.
+build-std = ["core", "compiler_builtins"]
+
+# Make compiler-builtins export memcpy/memset/memcmp/memmove. Rust code
+# (especially anything iterating slices or large structs) emits implicit
+# calls to these even in no_std; without this feature the kernel would
+# fail to link with "undefined reference to memcpy".
+build-std-features = ["compiler-builtins-mem"]

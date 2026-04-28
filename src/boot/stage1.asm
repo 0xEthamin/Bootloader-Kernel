@@ -11,23 +11,29 @@ start:
     mov es, ax
     mov ss, ax
     mov sp, 0x7C00
-    
+
     mov [bootDrive], dl
 
-    ; load stage2
-    mov ah, 0x02            ; Read sectors
-    mov al, STAGE2_SECTORS  ; Number of sectors to read
-    mov ch, 0               ; Cylinder number
-    mov cl, 2               ; Sector number
-    mov dh, 0               ; Head number
-    mov dl, [bootDrive]     ; Drive number
-    mov bx, STAGE2_ADDR     ; Buffer address es:bx
+    ; Load stage2 using LBA Extended Read (int 0x13, ah=0x42).
+    ; LBA 0 is the MBR (stage1 itself), so stage2 starts at LBA 1.
+    mov si, dap
+    mov ah, 0x42
+    mov dl, [bootDrive]
     int 0x13
     jc diskError
 
     ; Give control to stage2
     mov dl, [bootDrive]
     jmp STAGE2_ADDR
+
+; Disk Address Packet for LBA read.
+dap:
+    db 0x10                       ; size of packet (16 bytes)
+    db 0                          ; reserved
+    dw STAGE2_SECTORS             ; number of sectors to read
+    dw STAGE2_ADDR                ; destination offset
+    dw 0                          ; destination segment
+    dq 1                          ; starting LBA (right after MBR)
 
 diskError:
     mov si, DISK_ERROR_MSG

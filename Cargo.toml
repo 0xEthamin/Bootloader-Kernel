@@ -1,0 +1,24 @@
+[package]
+name = "kernel"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+# We produce a static library (.a). The actual ELF executable is built
+# by our own ld invocation in build.sh using src/kernel/linker.ld, which
+# gives us full control over section layout. The flat binary fed to the
+# bootloader is then extracted from that ELF with objcopy.
+name = "kernel"
+path = "src/kernel/kernel.rs"
+crate-type = ["staticlib"]
+
+[profile.dev]
+panic = "abort"
+opt-level = 1          # 0 produces lots of unused debug glue; 1 is plenty for a POC
+overflow-checks = true
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
